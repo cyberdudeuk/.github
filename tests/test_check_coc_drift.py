@@ -89,6 +89,14 @@ class DriftCheck(unittest.TestCase):
         for repo, reason in exemptions.items():
             self.assertRegex(reason, r"\d{1,2} \w{3} 20\d\d", f"{repo}: reason should carry the decision date")
 
+    def test_no_duplicate_definitions(self):  # negative guard: 7 Dec 2026 a web edit appended instead of replacing
+        import ast
+        root = pathlib.Path(__file__).resolve().parent.parent
+        for path in (root / "tools" / "check_coc_drift.py", pathlib.Path(__file__)):
+            body = ast.parse(path.read_text(encoding="utf-8")).body
+            names = [n.name for n in body if isinstance(n, (ast.FunctionDef, ast.ClassDef))]
+            self.assertEqual(len(names), len(set(names)), f"{path.name}: duplicate top-level definitions")
+
 
 if __name__ == "__main__":
     unittest.main()
