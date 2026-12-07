@@ -46,6 +46,57 @@ class DriftCheck(unittest.TestCase):
                        "Report to repository admins"):
             self.assertNotIn(banned, core, banned)
 
+    # Exemptions (added 7 Dec 2026: dsit-aoc-2026 keeps its own code on purpose)
+
+    def test_exempt_repo_with_own_code_passes(self):
+        self.assertEqual(c.check(CANON, {"a": "# Our own code\n"}, {"a": "reason"}), [])
+
+    def test_exemption_does_not_hide_other_repos(self):  # negative test
+        problems = c.check(CANON, {"a": "# own\n", "b": "# own\n"}, {"a": "reason"})
+        self.assertEqual(len(problems), 1)
+        self.assertTrue(problems[0].startswith("b:"))
+
+    def test_stale_exemption_matching_canonical_fails(self):  # negative test
+        self.assertIn("already matches", c.check(CANON, {"a": CANON}, {"a": "reason"})[0])
+
+    def test_stale_exemption_without_own_file_fails(self):  # negative test
+        self.assertIn("no code of conduct", c.check(CANON, {"a": None}, {"a": "reason"})[0])
+
+    def test_exemption_for_unknown_repo_fails(self):  # negative test
+        self.assertIn("not found", c.check(CANON, {}, {"gone": "reason"})[0])
+
+    def test_parse_exemptions(self):
+        text = "# comment\n\nrepo-one  # because\nrepo.two # also because\n"
+        self.assertEqual(c.parse_exemptions(text), {"repo-one": "because", "repo.two": "also because"})
+
+    def test_exemption_without_reason_fails_closed(self):  # negative test
+        for text in ("repo-one\n", "repo-one  #   \n"):
+            with self.assertRaisesRegex(ValueError, "no reason"):
+                c.parse_exemptions(text)
+
+    def test_duplicate_exemption_fails_closed(self):  # negative test
+        with self.assertRaisesRegex(ValueError, "twice"):
+            c.parse_exemptions("a # one\na # two\n")
+
+    def test_invalid_repo_name_fails_closed(self):  # negative test
+        for name in ("../etc", "a b", "x" * 101):
+            with self.assertRaisesRegex(ValueError, "invalid repository name"):
+                c.parse_exemptions(f"{name} # reason\n")
+
+    def test_real_exemptions_file_parses(self):
+        path = pathlib.Path(__file__).resolve().parent.parent / "tools" / c.EXEMPTIONS_FILE
+        exemptions = c.parse_exemptions(path.read_text(encoding="utf-8"))
+        for repo, reason in exemptions.items():
+            self.assertRegex(reason, r"\d{1,2} \w{3} 20\d\d", f"{repo}: reason should carry the decision date")
+
+    def test_no_duplicate_definitions(self):  # negative guard: 7 Dec 2026 a web edit appended instead of replacing
+        import ast
+        root = pathlib.Path(__file__).resolve().parent.parent
+        for path in (root / "tools" / "check_coc_drift.py", pathlib.Path(__file__)):
+            body = ast.parse(path.read_text(encoding="utf-8")).body
+            names = [n.name for n in body if isinstance(n, (ast.FunctionDef, ast.ClassDef))]
+            self.assertEqual(len(names), len(set(names)), f"{path.name}: duplicate top-level definitions")
+
 
 if __name__ == "__main__":
     unittest.main()
