@@ -1,0 +1,6 @@
+# Repositories that keep their own code of conduct on purpose, so the drift check skips them.
+# One per line: repository name, then "#" and the reason (required). Add the date the decision was made.
+# The check fails if an entry has no reason, or is no longer needed (the repository now matches the
+# canonical core, has no code of conduct of its own, or no longer exists).
+
+dsit-aoc-2026  # Advent of Code 2026 community: its own code (no-spoilers rule, beginner welcome, reports to #all-dsit-aoc channel admins). Exempted 7 Dec 2026.
