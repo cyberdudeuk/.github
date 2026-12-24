@@ -3,4 +3,3 @@
 # The check fails if an entry has no reason, or is no longer needed (the repository now matches the
 # canonical core, has no code of conduct of its own, or no longer exists).
 
-dsit-aoc-2026  # Advent of Code 2026 community: its own code (no-spoilers rule, beginner welcome, reports to #all-dsit-aoc channel admins). Exempted 7 Dec 2026.
